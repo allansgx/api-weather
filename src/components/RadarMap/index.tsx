@@ -88,8 +88,8 @@ export default function RadarMap({ lat, lon, timeZone, order }: RadarMapProps) {
             },
         })
 
-        // Não sequestra a rolagem da página; zoom pelos botões, pinça ou duplo clique
-        map.scrollZoom.disable()
+        // Zoom com a roda do mouse quando o cursor está sobre o mapa
+        map.scrollZoom.enable()
         map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
 
         const markerElement = document.createElement('div')

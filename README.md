@@ -31,7 +31,7 @@
 - **Command-palette search** – open with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> (or <kbd>/</kbd>), debounced suggestions and full keyboard navigation.
 - **Shareable links** – searched cities go into the URL (`?q=…&city=…`); your own position never does.
 - **Hourly chart** – temperature curve for the next 24 hours with rain chance, in the city's local time; hover or tab through the hours for details.
-- **10-day forecast** – temperature range bars on a shared scale, colored from cool to warm, with the current temperature marked on today's bar.
+- **Multi-day forecast** (up to 10 days, depending on your WeatherAPI plan) – temperature range bars on a shared scale, colored from cool to warm, with the current temperature marked on today's bar.
 - **Detail cards** – air quality (US EPA index and pollutants), sunrise and sunset arc, UV index, wind compass, feels like, humidity, precipitation, visibility, pressure and moon phase.
 - **Rain radar** – animated map of the last two hours of precipitation, centered on the city, with play/pause and a timeline. The map code is downloaded only when it appears on screen.
 - **Favorite cities** – star a city to pin it in a quick-switch bar and at the top of the search; saved in the browser and synced across tabs.
