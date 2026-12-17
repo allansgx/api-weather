@@ -1,0 +1,159 @@
+.grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.tile {
+    padding: 16px 18px !important;
+}
+
+.wide {
+    grid-column: span 2;
+}
+
+.tileBody {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.value {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 500;
+    line-height: 1.1;
+}
+
+.unit {
+    margin-left: 4px;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.description {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+}
+
+.footnote {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+}
+
+/* ----- Medidor ----- */
+.meter {
+    position: relative;
+    height: 6px;
+    margin: 10px 0 4px;
+    border-radius: 999px;
+}
+
+.meterMarker {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(8, 16, 32, 0.55);
+    transform: translate(-50%, -50%);
+}
+
+/* ----- Barra de preenchimento ----- */
+.fillTrack {
+    position: relative;
+    height: 6px;
+    margin-top: auto;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.fill {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 999px;
+    background: var(--accent-rain);
+}
+
+/* ----- Poluentes ----- */
+.pollutants {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin: auto 0 0;
+    padding-top: 8px;
+}
+
+.pollutants div {
+    display: flex;
+    flex-direction: column;
+}
+
+.pollutants dt {
+    font-size: 0.75rem;
+    color: var(--text-tertiary);
+}
+
+.pollutants dd {
+    margin: 0;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ----- Bússola, arco do sol, lua ----- */
+.compass {
+    width: 96px;
+    height: 96px;
+    margin: 4px auto 0;
+}
+
+.sunArc {
+    width: 100%;
+    max-height: 120px;
+    margin-top: auto;
+}
+
+.sunTimes {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.sunTimes span {
+    display: flex;
+    flex-direction: column;
+}
+
+.sunTimes span:nth-child(2) {
+    align-items: center;
+}
+
+.sunTimes span:last-child {
+    align-items: flex-end;
+}
+
+.sunTimes small {
+    font-size: 0.72rem;
+    color: var(--text-tertiary);
+}
+
+.moon {
+    width: 72px;
+    height: 72px;
+    margin: 4px auto 0;
+}
+
+@media (max-width: 640px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+}

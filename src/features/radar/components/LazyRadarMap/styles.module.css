@@ -1,0 +1,6 @@
+.placeholder {
+    display: grid;
+    place-items: center;
+    height: 420px;
+    color: var(--text-secondary);
+}
