@@ -1,75 +1,38 @@
 import { useEffect, useState } from 'react'
-import { Box } from '@mui/material'
 import { useRequestForecast } from '../../hooks/Request/useRequestForecast'
-import { useRequestGeoLocation } from '../../hooks/Request/useRequestGeoLocation'
+import { useGeolocate } from '../../hooks/useGeolocate'
 import { useLocationContext } from '../../contexts/LocationContext'
 import type { ForecastResponse } from '../../types/weather'
+import { DEFAULT_SCENE, getScene } from '../../theme/scenes'
 import { getErrorMessage } from '../../utils/getErrorMessage'
-import { CurrentWeatherCard } from '../CurrentWeatherCard'
-import { TimeForecast } from '../TimeForecast'
-import { DaysForecast } from '../DaysForecast'
-import { LottieFile } from '../LottieFile'
+import { WeatherBackground } from '../WeatherBackground'
+import { Header } from '../Header'
+import { AlertBanner } from '../AlertBanner'
+import { CurrentConditions } from '../CurrentConditions'
+import { HourlyForecast } from '../HourlyForecast'
+import { DailyForecast } from '../DailyForecast'
+import { WeatherDetails } from '../WeatherDetails'
 import { ErrorState } from '../ErrorState'
 import { ForecastSkeleton } from '../ForecastSkeleton'
-import LocationSelect from '../LocationSelect'
-import lottieCloud from '../../assets/lotties/cloud.json'
 import styles from './styles.module.css'
 
 const FORECAST_DAYS = 10
-
-/** Localização aproximada pelo IP, usada quando o navegador não informa a posição */
-const IP_LOCATION_QUERY = 'auto:ip'
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
 
 export function Dashboard() {
     const { getForecast } = useRequestForecast()
-    const { getGeoLocation } = useRequestGeoLocation()
-    const { location, setLocation } = useLocationContext()
+    const { location } = useLocationContext()
+    const { locate, isLocating } = useGeolocate()
 
     const [forecast, setForecast] = useState<ForecastResponse | null>(null)
     const [status, setStatus] = useState<Status>('idle')
     const [errorMessage, setErrorMessage] = useState('')
     const [retryCount, setRetryCount] = useState(0)
 
-    // Na primeira carga, descobre a posição do dispositivo. Se o usuário negar a
-    // permissão (ou o navegador não suportar), usa a localização aproximada pelo IP.
+    // Na primeira carga, usa a posição do dispositivo (ou a localização pelo IP)
     useEffect(() => {
-        if (location) {
-            return
-        }
-
-        let cancelled = false
-
-        const fallbackToIpLocation = () => {
-            if (!cancelled) setLocation({ query: IP_LOCATION_QUERY })
-        }
-
-        if (!('geolocation' in navigator)) {
-            fallbackToIpLocation()
-            return
-        }
-
-        navigator.geolocation.getCurrentPosition(
-            ({ coords }) => {
-                const query = `${coords.latitude},${coords.longitude}`
-
-                getGeoLocation(coords.latitude, coords.longitude)
-                    .then((data) => {
-                        if (!cancelled) setLocation({ query, label: data.features[0]?.properties.city })
-                    })
-                    .catch((error: unknown) => {
-                        console.error('Falha ao identificar a cidade:', error)
-                        if (!cancelled) setLocation({ query })
-                    })
-            },
-            fallbackToIpLocation,
-            { timeout: 10_000, maximumAge: 10 * 60 * 1000 },
-        )
-
-        return () => {
-            cancelled = true
-        }
+        if (!location) locate()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
@@ -101,6 +64,7 @@ export function Dashboard() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [location, retryCount])
 
+    const scene = forecast ? getScene(forecast.current.condition.code, forecast.current.is_day === 1) : DEFAULT_SCENE
     const locationLabel = location?.label ?? forecast?.location.name ?? 'Locating…'
 
     const renderContent = () => {
@@ -113,38 +77,56 @@ export function Dashboard() {
         }
 
         const forecastDays = forecast.forecast.forecastday
-        const today = forecastDays[0]
+        const alerts = forecast.alerts?.alert ?? []
 
         return (
-            <Box className={styles.content} sx={{ opacity: status === 'loading' ? 0.5 : 1 }} aria-busy={status === 'loading'}>
-                <CurrentWeatherCard
-                    condition={forecast.current.condition.text}
-                    currentTemp={forecast.current.temp_c}
-                    icon={forecast.current.condition.icon}
-                    max={today?.day.maxtemp_c ?? forecast.current.temp_c}
-                    min={today?.day.mintemp_c ?? forecast.current.temp_c}
-                />
+            // A `key` reinicia as animações de entrada quando a cidade muda
+            <div key={forecast.location.localtime_epoch + forecast.location.name} className={styles.content}>
+                {alerts.length > 0 && <AlertBanner alerts={alerts} />}
 
-                <Box className={styles.boxCards}>
-                    <TimeForecast hours={forecastDays.flatMap((day) => day.hour)} />
+                <main
+                    className={styles.layout}
+                    style={{ opacity: status === 'loading' ? 0.55 : 1 }}
+                    aria-busy={status === 'loading'}
+                >
+                    <div className={styles.sidebar}>
+                        <CurrentConditions forecast={forecast} locationLabel={locationLabel} scene={scene} />
+                        <DailyForecast
+                            days={forecastDays}
+                            today={forecast.location.localtime.slice(0, 10)}
+                            currentTemp={forecast.current.temp_c}
+                            order={2}
+                        />
+                    </div>
 
-                    <DaysForecast days={forecastDays} today={forecast.location.localtime.slice(0, 10)} />
-                </Box>
-            </Box>
+                    <div className={styles.mainColumn}>
+                        <HourlyForecast hours={forecastDays.flatMap((day) => day.hour)} order={1} />
+                        <WeatherDetails forecast={forecast} order={3} />
+                    </div>
+                </main>
+            </div>
         )
     }
 
     return (
-        <Box className={styles.container}>
-            <Box className={styles.boxLottieCloud}>
-                <LottieFile animationData={lottieCloud} height="100%" width="100%" />
-            </Box>
+        <>
+            <WeatherBackground scene={scene} />
 
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column', marginTop: 2, fontSize: '25px', fontWeight: 700 }}>
-                <LocationSelect label={locationLabel} />
-            </Box>
+            <div className={styles.page}>
+                <Header onLocate={locate} isLocating={isLocating} />
+                {renderContent()}
 
-            {renderContent()}
-        </Box>
+                <footer className={styles.footer}>
+                    Weather data by{' '}
+                    <a href="https://www.weatherapi.com/" target="_blank" rel="noreferrer">
+                        WeatherAPI.com
+                    </a>{' '}
+                    · Geocoding by{' '}
+                    <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">
+                        Geoapify
+                    </a>
+                </footer>
+            </div>
+        </>
     )
 }

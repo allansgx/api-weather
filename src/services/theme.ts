@@ -1,10 +1,23 @@
 import { createTheme } from '@mui/material/styles'
-import { blue } from '@mui/material/colors'
 
 export const theme = createTheme({
     palette: {
+        mode: 'dark',
         primary: {
-            main: blue[300],
+            main: '#ffffff',
+        },
+        background: {
+            paper: 'rgba(14, 22, 40, 0.92)',
+        },
+    },
+    shape: {
+        borderRadius: 14,
+    },
+    typography: {
+        fontFamily: ['Outfit', 'system-ui', 'sans-serif'].join(','),
+        button: {
+            textTransform: 'none',
+            fontWeight: 500,
         },
     },
     components: {
@@ -14,8 +27,13 @@ export const theme = createTheme({
                 fontSize: 'inherit',
             },
         },
-    },
-    typography: {
-        fontFamily: ['Asap', 'sans-serif'].join(','),
+        MuiPaper: {
+            styleOverrides: {
+                root: {
+                    backgroundImage: 'none',
+                    backdropFilter: 'blur(24px)',
+                },
+            },
+        },
     },
 })

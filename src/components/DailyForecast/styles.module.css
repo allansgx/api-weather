@@ -1,0 +1,86 @@
+.list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.row {
+    display: grid;
+    grid-template-columns: 56px 64px 40px minmax(60px, 1fr) 40px;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    border-bottom: 1px solid var(--hairline);
+}
+
+.row:last-child {
+    border-bottom: 0;
+}
+
+.day {
+    font-weight: 500;
+}
+
+.condition {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+}
+
+.rain {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    min-height: 12px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.rain svg {
+    font-size: 0.7rem;
+    color: var(--accent-rain);
+}
+
+.min,
+.max {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.min {
+    color: var(--text-secondary);
+}
+
+.max {
+    font-weight: 600;
+}
+
+/* Trilho da barra de temperatura: um tom acima do fundo do card */
+.track {
+    position: relative;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.range {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 999px;
+}
+
+/* Temperatura atual sobre a barra de hoje, com anel na cor do card */
+.now {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 2px rgba(8, 16, 32, 0.55);
+    transform: translate(-50%, -50%);
+}

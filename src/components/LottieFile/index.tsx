@@ -7,9 +7,18 @@ interface LottieFileProps {
     isPaused?: boolean
     height?: string | number
     width?: string | number
+    /** `cover` preenche a área cortando as bordas; `contain` mostra a animação inteira */
+    fit?: 'cover' | 'contain'
 }
 
-export function LottieFile({ animationData, isStopped = false, isPaused = false, height = 80, width = 80 }: LottieFileProps) {
+export function LottieFile({
+    animationData,
+    isStopped = false,
+    isPaused = false,
+    height = 80,
+    width = 80,
+    fit = 'cover',
+}: LottieFileProps) {
     const lottieRef = useRef<LottieRefCurrentProps>(null)
 
     useEffect(() => {
@@ -27,7 +36,7 @@ export function LottieFile({ animationData, isStopped = false, isPaused = false,
             animationData={animationData}
             loop
             autoplay={!isStopped && !isPaused}
-            rendererSettings={{ preserveAspectRatio: 'xMidYMid slice' }}
+            rendererSettings={{ preserveAspectRatio: fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet' }}
             style={{ height, width }}
         />
     )

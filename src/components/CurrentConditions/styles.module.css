@@ -1,0 +1,93 @@
+.hero {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 4px 4px;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.18);
+}
+
+.place {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.city {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.pin {
+    font-size: 1.4rem;
+    opacity: 0.85;
+}
+
+.region,
+.date {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+
+.main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 4px;
+}
+
+.temperature {
+    display: flex;
+    align-items: flex-start;
+    line-height: 1;
+}
+
+.tempValue {
+    font-size: clamp(5rem, 11vw, 7.5rem);
+    font-weight: 300;
+    letter-spacing: -0.04em;
+}
+
+.tempUnit {
+    margin-top: 0.6rem;
+    font-size: 1.75rem;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+.condition {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 500;
+}
+
+.summary {
+    display: flex;
+    gap: 24px;
+    margin: 8px 0 0;
+}
+
+.summary div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.summary dt {
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-tertiary);
+}
+
+.summary dd {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+}

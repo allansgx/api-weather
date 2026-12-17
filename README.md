@@ -26,12 +26,16 @@
 
 ## ✨ Features
 
-- **Automatic location** – uses the browser's Geolocation API and reverse geocoding to find your city on first load.
-- **City search with autocomplete** – look up any city with suggestions as you type.
-- **Current weather** – temperature, condition, icon and today's max/min.
-- **Hourly forecast** – the next hours of today and tomorrow in a scrollable list.
-- **Daily forecast** – max/min temperatures and chance of rain for the upcoming days.
-- **Animated visuals** – Lottie animations for a livelier interface.
+- **Sky that matches the weather** – the background, particles (rain, snow, stars, lightning) and the main animation change with the current condition and with day or night, with a smooth crossfade between scenes.
+- **Automatic location** – uses the browser's Geolocation API and reverse geocoding; if permission is denied, falls back to an IP-based location.
+- **Command-palette search** – open with <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> (or <kbd>/</kbd>), debounced suggestions and full keyboard navigation.
+- **Shareable links** – searched cities go into the URL (`?q=…&city=…`); your own position never does.
+- **Hourly chart** – temperature curve for the next 24 hours with rain chance, in the city's local time; hover or tab through the hours for details.
+- **10-day forecast** – temperature range bars on a shared scale, colored from cool to warm, with the current temperature marked on today's bar.
+- **Detail cards** – air quality (US EPA index and pollutants), sunrise and sunset arc, UV index, wind compass, feels like, humidity, precipitation, visibility, pressure and moon phase.
+- **Severe weather alerts** from official sources, when there are any.
+- **Loading and error states** – skeleton that mirrors the layout, and a retry screen with the API's message.
+- **Responsive and accessible** – two-column layout on desktop, single column on mobile, semantic markup, keyboard support and `prefers-reduced-motion`.
 
 ## 🛠️ Tech stack
 
@@ -41,7 +45,8 @@
 | Language      | [TypeScript](https://www.typescriptlang.org/) (strict mode)                |
 | UI            | [Material UI 5](https://mui.com/) + Emotion, CSS Modules                   |
 | HTTP          | [Axios](https://axios-http.com/)                                           |
-| Animations    | [lottie-react](https://github.com/Gamote/lottie-react)                     |
+| Charts        | [Recharts](https://recharts.org/)                                          |
+| Animations    | [Motion](https://motion.dev/) and [lottie-react](https://github.com/Gamote/lottie-react) (loaded on demand) |
 | State         | React Context API + custom hooks                                           |
 | Weather data  | [WeatherAPI.com](https://www.weatherapi.com/)                              |
 | Geocoding     | [Geoapify](https://www.geoapify.com/) (autocomplete and reverse geocoding) |
@@ -96,19 +101,23 @@ The app runs at [http://localhost:3000](http://localhost:3000).
 ```
 src/
 ├── assets/lotties/     # Lottie animation files
-├── components/         # UI components (cards, forecasts, location search)
-├── contexts/           # LocationContext: shared selected location
-├── hooks/Request/      # Custom hooks wrapping each API request
+├── components/         # UI components (header, search, forecasts, detail cards, background)
+├── contexts/           # LocationContext: selected location, synced with the URL
+├── hooks/              # Geolocation, debounce, lazy Lottie loading
+│   └── Request/        # Custom hooks wrapping each API request
 ├── services/           # Axios instances (WeatherAPI, Geoapify) and MUI theme
-└── types/              # TypeScript types for the WeatherAPI and Geoapify responses
+├── theme/              # Weather scenes: sky gradients, particles and animations per condition
+├── types/              # TypeScript types for the WeatherAPI and Geoapify responses
+└── utils/              # Formatting and interpretation of weather data
 ```
 
 ## 🔄 How it works
 
-1. On load, the app asks for the device's coordinates.
+1. On load, the app reads the city from the URL; without one, it asks for the device's coordinates (or falls back to the IP location).
 2. The coordinates go to Geoapify's reverse geocoding to find the city name.
-3. The city goes to WeatherAPI's `forecast.json` endpoint, which returns the current weather plus the hourly and daily forecast.
-4. When you pick another city in the search dialog, `LocationContext` updates and the forecast is fetched again.
+3. The coordinates go to WeatherAPI's `forecast.json` endpoint, which returns the current weather, the hourly and daily forecast, air quality, astronomy data and alerts.
+4. The condition code and day/night flag pick a scene (`src/theme/scenes.ts`) that drives the background and the main animation.
+5. When you pick another city in the search, `LocationContext` updates, the URL changes and the forecast is fetched again.
 
 ## 📄 License
 

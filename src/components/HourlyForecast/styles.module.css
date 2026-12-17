@@ -1,0 +1,121 @@
+.readout {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    min-width: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.readout strong,
+.readout > span:nth-child(2) {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.readoutCondition {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (max-width: 560px) {
+    .readoutCondition {
+        display: none;
+    }
+}
+
+.readoutRain {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.readoutRain svg,
+.rain svg {
+    color: var(--accent-rain);
+}
+
+.scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin: 0 -8px;
+    padding: 0 8px 6px;
+    /* Esmaece as bordas para indicar que há mais conteúdo ao rolar */
+    mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%);
+}
+
+.track {
+    position: relative;
+}
+
+.columns {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-top: 6px;
+    border-radius: var(--radius-md);
+    cursor: default;
+    transition: background-color 0.2s ease;
+}
+
+.column[data-active='true'] {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.column:focus-visible {
+    outline-offset: -2px;
+}
+
+.hourLabel,
+.dayLabel {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.dayLabel {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.column:first-child .hourLabel {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.temp {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.rain {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    height: 16px;
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+}
+
+.rain svg {
+    font-size: 0.7rem;
+}
+
+.chart {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    pointer-events: none;
+}

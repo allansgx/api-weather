@@ -1,0 +1,161 @@
+import { useId, useState } from 'react'
+import { Area, AreaChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'recharts'
+import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
+import WaterDropRoundedIcon from '@mui/icons-material/WaterDropRounded'
+import type { HourForecast } from '../../types/weather'
+import { formatTemp, formatWeekday, getIconUrl } from '../../utils/weather'
+import { Panel } from '../Panel'
+import styles from './styles.module.css'
+
+const HOURS_TO_SHOW = 24
+const SECONDS_PER_HOUR = 60 * 60
+const COLUMN_WIDTH = 60
+const CHART_HEIGHT = 72
+/** Amplitude mínima do eixo, para um dia de temperatura estável não parecer uma montanha-russa */
+const MIN_TEMP_SPAN = 5
+/** Abaixo disso a chance de chuva não é exibida, para não poluir a linha */
+const MIN_RAIN_CHANCE = 20
+
+interface HourPoint {
+    key: string
+    label: string
+    temp: number
+    icon: string
+    condition: string
+    rainChance: number
+}
+
+function toPoints(hours: HourForecast[]): HourPoint[] {
+    // `time_epoch` é absoluto (UTC), então a comparação funciona em qualquer fuso
+    const nowEpoch = Date.now() / 1000
+
+    return hours
+        .filter((hour) => hour.time_epoch + SECONDS_PER_HOUR > nowEpoch)
+        .slice(0, HOURS_TO_SHOW)
+        .map((hour, index) => {
+            // `time` já vem no horário local da cidade: "yyyy-MM-dd HH:mm"
+            const clock = hour.time.slice(11, 16)
+            const label = index === 0 ? 'Now' : clock === '00:00' ? formatWeekday(hour.time.slice(0, 10)) : clock
+
+            return {
+                key: hour.time,
+                label,
+                temp: Math.round(hour.temp_c),
+                icon: hour.condition.icon,
+                condition: hour.condition.text,
+                rainChance: hour.chance_of_rain,
+            }
+        })
+}
+
+interface HourlyForecastProps {
+    hours: HourForecast[]
+    order?: number
+}
+
+export function HourlyForecast({ hours, order }: HourlyForecastProps) {
+    const points = toPoints(hours)
+    const [activeIndex, setActiveIndex] = useState(0)
+    const gradientId = useId()
+
+    const active = points[activeIndex] ?? points[0]
+    if (!active) return null
+
+    const width = points.length * COLUMN_WIDTH
+
+    const temps = points.map((point) => point.temp)
+    const minTemp = Math.min(...temps)
+    const maxTemp = Math.max(...temps)
+    const padding = Math.max(0.5, (MIN_TEMP_SPAN - (maxTemp - minTemp)) / 2)
+    const domain: [number, number] = [minTemp - padding, maxTemp + padding]
+
+    const readout = (
+        <p className={styles.readout} aria-live="polite">
+            <strong>{active.label}</strong>
+            <span>{formatTemp(active.temp)}</span>
+            <span className={styles.readoutCondition}>{active.condition}</span>
+            {active.rainChance > 0 && (
+                <span className={styles.readoutRain}>
+                    <WaterDropRoundedIcon aria-hidden="true" /> {active.rainChance}%
+                </span>
+            )}
+        </p>
+    )
+
+    return (
+        <Panel title="Hourly forecast" icon={<ScheduleRoundedIcon />} action={readout} order={order}>
+            <div className={styles.scroller}>
+                <div className={styles.track} style={{ width }} onMouseLeave={() => setActiveIndex(0)}>
+                    <ol className={styles.columns} aria-label="Temperature for the next 24 hours">
+                        {points.map((point, index) => (
+                            <li
+                                key={point.key}
+                                className={styles.column}
+                                style={{ width: COLUMN_WIDTH }}
+                                data-active={index === activeIndex}
+                                tabIndex={0}
+                                onMouseEnter={() => setActiveIndex(index)}
+                                onFocus={() => setActiveIndex(index)}
+                                aria-label={`${point.label}: ${formatTemp(point.temp)}, ${point.condition}, ${point.rainChance}% chance of rain`}
+                            >
+                                <span className={point.label.length === 3 && index > 0 ? styles.dayLabel : styles.hourLabel}>
+                                    {point.label}
+                                </span>
+                                <img src={getIconUrl(point.icon)} alt="" width={36} height={36} />
+                                <span className={styles.temp}>{formatTemp(point.temp)}</span>
+                                <span className={styles.rain}>
+                                    {point.rainChance >= MIN_RAIN_CHANCE && (
+                                        <>
+                                            <WaterDropRoundedIcon aria-hidden="true" />
+                                            {point.rainChance}%
+                                        </>
+                                    )}
+                                </span>
+                                <span style={{ height: CHART_HEIGHT }} aria-hidden="true" />
+                            </li>
+                        ))}
+                    </ol>
+
+                    <div className={styles.chart} aria-hidden="true">
+                        <AreaChart width={width} height={CHART_HEIGHT} data={points} margin={{ top: 8, right: 0, bottom: 4, left: 0 }}>
+                            <defs>
+                                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="#ffffff" stopOpacity={0.2} />
+                                    <stop offset="100%" stopColor="#ffffff" stopOpacity={0.02} />
+                                </linearGradient>
+                            </defs>
+                            <XAxis
+                                dataKey="key"
+                                type="category"
+                                hide
+                                padding={{ left: COLUMN_WIDTH / 2, right: COLUMN_WIDTH / 2 }}
+                            />
+                            <YAxis hide domain={domain} />
+                            <ReferenceLine x={active.key} stroke="rgba(255, 255, 255, 0.45)" strokeWidth={1} />
+                            <Area
+                                type="monotone"
+                                dataKey="temp"
+                                stroke="#ffffff"
+                                strokeWidth={2}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                fill={`url(#${gradientId})`}
+                                isAnimationActive={false}
+                                dot={false}
+                                activeDot={false}
+                            />
+                            <ReferenceDot
+                                x={active.key}
+                                y={active.temp}
+                                r={5}
+                                fill="#ffffff"
+                                stroke="rgba(8, 16, 32, 0.45)"
+                                strokeWidth={2}
+                            />
+                        </AreaChart>
+                    </div>
+                </div>
+            </div>
+        </Panel>
+    )
+}

@@ -1,5 +1,7 @@
-import { Box, Button, Typography } from '@mui/material'
-import CloudOffIcon from '@mui/icons-material/CloudOff'
+import { Button } from '@mui/material'
+import CloudOffRoundedIcon from '@mui/icons-material/CloudOffRounded'
+import RefreshRoundedIcon from '@mui/icons-material/RefreshRounded'
+import styles from './styles.module.css'
 
 interface ErrorStateProps {
     message: string
@@ -8,31 +10,14 @@ interface ErrorStateProps {
 
 export function ErrorState({ message, onRetry }: ErrorStateProps) {
     return (
-        <Box
-            role="alert"
-            className="shadowCard"
-            sx={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 1.5,
-                mt: 4,
-                px: 4,
-                py: 3,
-                borderRadius: '10px',
-                bgcolor: 'rgba(0, 0, 0, 0.1)',
-                textAlign: 'center',
-                maxWidth: '90%',
-            }}
-        >
-            <CloudOffIcon sx={{ fontSize: 48, opacity: 0.8 }} />
-            <Typography variant="h6">Couldn't load the forecast</Typography>
-            <Typography variant="body2" sx={{ opacity: 0.8 }}>
-                {message}
-            </Typography>
-            <Button variant="outlined" onClick={onRetry}>
+        <div role="alert" className={`glass ${styles.card}`}>
+            <CloudOffRoundedIcon className={styles.icon} aria-hidden="true" />
+            <h2 className={styles.title}>Couldn't load the forecast</h2>
+            <p className={styles.message}>{message}</p>
+            <p className={styles.hint}>Try again, or search for another city above.</p>
+            <Button variant="outlined" color="inherit" startIcon={<RefreshRoundedIcon />} onClick={onRetry}>
                 Try again
             </Button>
-        </Box>
+        </div>
     )
 }
