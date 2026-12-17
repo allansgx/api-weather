@@ -15,11 +15,11 @@
   <img src="https://img.shields.io/badge/Deploy-Netlify-00C7B7?logo=netlify&logoColor=white" alt="Netlify" />
 </p>
 
-<!-- Add a screenshot of the app here, e.g.:
 <p align="center">
-  <img src="docs/screenshot.png" alt="Weather App screenshot" width="800" />
+  <img src="docs/screenshot-desktop.png" alt="Weather App on desktop" width="78%" />
+  &nbsp;
+  <img src="docs/screenshot-mobile.png" alt="Weather App on mobile" width="16%" />
 </p>
--->
 
 ---
 
@@ -29,7 +29,7 @@
 - **City search with autocomplete** – look up any city with suggestions as you type.
 - **Current weather** – temperature, condition, icon and today's max/min.
 - **Hourly forecast** – the next hours of today and tomorrow in a scrollable list.
-- **Multi-day forecast** – up to 10 days with max/min temperatures and chance of rain.
+- **Daily forecast** – max/min temperatures and chance of rain for the upcoming days.
 - **Animated visuals** – Lottie animations for a livelier interface.
 
 ## 🛠️ Tech stack
@@ -50,6 +50,7 @@
 
 - [Node.js](https://nodejs.org/) 20.19+ or 22.12+
 - npm
+- Free API keys from [WeatherAPI.com](https://www.weatherapi.com/signup.aspx) and [Geoapify](https://myprojects.geoapify.com/)
 
 ### Installation
 
@@ -61,11 +62,23 @@ cd api-weather
 # Install dependencies
 npm install
 
+# Create your environment file and add your API keys
+cp .env.example .env
+
 # Start the development server
 npm start
 ```
 
 The app runs at [http://localhost:3000](http://localhost:3000).
+
+### Environment variables
+
+| Variable                | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| `VITE_WEATHER_API_KEY`  | WeatherAPI.com key (current weather and forecast) |
+| `VITE_GEOAPIFY_API_KEY` | Geoapify key (city autocomplete and reverse geocoding) |
+
+> **Note:** the `.env` file is ignored by git, so your keys stay out of the repository. When deploying (e.g. Netlify), set these variables in the hosting provider's dashboard.
 
 ### Available scripts
 
@@ -92,6 +105,10 @@ src/
 2. The coordinates go to Geoapify's reverse geocoding to find the city name.
 3. The city goes to WeatherAPI's `forecast.json` endpoint, which returns the current weather plus the hourly and daily forecast.
 4. When you pick another city in the search dialog, `LocationContext` updates and the forecast is fetched again.
+
+## 📄 License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 ## 👤 Author
 

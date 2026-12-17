@@ -35,6 +35,6 @@
     display:flex;
     gap:16px;
     flex-direction:column;
-    height: 300px;
-    overflow-y: scroll;
+    max-height: 300px;
+    overflow-y: auto;
 }
