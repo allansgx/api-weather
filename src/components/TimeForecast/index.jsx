@@ -6,7 +6,7 @@ import { Box } from '@mui/material'
 import { HourWeatherCard } from "../HourWeatherCard"
 import { TitleCard } from '../TitleCard'
 
-export function TimeForecast({ hours }) {
+export function TimeForecast({ hours = [] }) {
     let currentHour = new Date().getHours()
     return (
         <Box className={`${styles.containerHour} shadowCard`}>
@@ -38,8 +38,4 @@ export function TimeForecast({ hours }) {
 
 TimeForecast.propTypes = {
     hours: PropTypes.instanceOf(Array)
-}
-
-TimeForecast.defaultProps = {
-    hours: []
 }

@@ -1,24 +1,27 @@
-import React from 'react'
-import Lottie from 'react-lottie';
+import React, { useEffect, useRef } from 'react'
+import Lottie from 'lottie-react';
 import PropTypes from 'prop-types';
 
-export function LottieFile({ animationData, isStopped, isPaused, height, width }) {
-    const defaultOptions = {
-        loop: true,
-        autoplay: true, 
-        animationData: animationData,
-        rendererSettings: {
-            preserveAspectRatio: 'xMidYMid slice'
-        }
-    }
+export function LottieFile({ animationData, isStopped = false, isPaused = false, height = 80, width = 80 }) {
+    const lottieRef = useRef(null)
+
+    useEffect(() => {
+        const animation = lottieRef.current
+        if (!animation) return
+
+        if (isStopped) animation.stop()
+        else if (isPaused) animation.pause()
+        else animation.play()
+    }, [isStopped, isPaused])
 
     return (
         <Lottie
-            options={defaultOptions}
-            height={height}
-            width={width}
-            isStopped={isStopped}
-            isPaused={isPaused}
+            lottieRef={lottieRef}
+            animationData={animationData}
+            loop
+            autoplay={!isStopped && !isPaused}
+            rendererSettings={{ preserveAspectRatio: 'xMidYMid slice' }}
+            style={{ height, width }}
         />
     )
 }
@@ -35,11 +38,4 @@ LottieFile.propTypes = {
         PropTypes.string,
         PropTypes.number
     ])
-}
-
-LottieFile.defaultProps = {
-    isStopped: false,
-    isPaused: false,
-    height: 80,
-    width: 80,
 }

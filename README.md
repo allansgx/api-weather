@@ -1,72 +1,98 @@
-# Getting Started with Create React App
+<h1 align="center">🌤️ Weather App</h1>
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+<p align="center">
+  A responsive weather dashboard built with React that detects your location automatically and shows current conditions, hourly and multi-day forecasts.
+</p>
 
-Link website: https://ajweatherapi.netlify.app/
+<p align="center">
+  <a href="https://ajweatherapi.netlify.app/"><strong>🔗 Live demo</strong></a>
+</p>
 
-## Available Scripts
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React 18" />
+  <img src="https://img.shields.io/badge/MUI-5-007FFF?logo=mui&logoColor=white" alt="MUI 5" />
+  <img src="https://img.shields.io/badge/Axios-1.x-5A29E4?logo=axios&logoColor=white" alt="Axios" />
+  <img src="https://img.shields.io/badge/Deploy-Netlify-00C7B7?logo=netlify&logoColor=white" alt="Netlify" />
+</p>
 
-In the project directory, you can run:
+<!-- Add a screenshot of the app here, e.g.:
+<p align="center">
+  <img src="docs/screenshot.png" alt="Weather App screenshot" width="800" />
+</p>
+-->
 
-### `npm start`
+---
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## ✨ Features
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- **Automatic location** – uses the browser's Geolocation API and reverse geocoding to find your city on first load.
+- **City search with autocomplete** – look up any city with suggestions as you type.
+- **Current weather** – temperature, condition, icon and today's max/min.
+- **Hourly forecast** – the next hours of today and tomorrow in a scrollable list.
+- **Multi-day forecast** – up to 10 days with max/min temperatures and chance of rain.
+- **Animated visuals** – Lottie animations for a livelier interface.
 
-### `npm test`
+## 🛠️ Tech stack
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+| Category      | Technology                                                                 |
+| ------------- | -------------------------------------------------------------------------- |
+| Framework     | [React 18](https://react.dev/) + [Vite](https://vite.dev/)                 |
+| UI            | [Material UI 5](https://mui.com/) + Emotion, CSS Modules                   |
+| HTTP          | [Axios](https://axios-http.com/)                                           |
+| Animations    | [lottie-react](https://github.com/Gamote/lottie-react)                     |
+| State         | React Context API + custom hooks                                           |
+| Weather data  | [WeatherAPI.com](https://www.weatherapi.com/)                              |
+| Geocoding     | [Geoapify](https://www.geoapify.com/) (autocomplete and reverse geocoding) |
 
-### `npm run build`
+## 🚀 Getting started
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### Prerequisites
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- [Node.js](https://nodejs.org/) 20.19+ or 22.12+
+- npm
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### Installation
 
-### `npm run eject`
+```bash
+# Clone the repository
+git clone https://github.com/allansgx/api-weather.git
+cd api-weather
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+# Install dependencies
+npm install
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+# Start the development server
+npm start
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+The app runs at [http://localhost:3000](http://localhost:3000).
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Available scripts
 
-## Learn More
+| Command           | Description                                       |
+| ----------------- | ------------------------------------------------- |
+| `npm start`       | Runs the app in development mode (alias: `npm run dev`) |
+| `npm run build`   | Creates an optimized production build in `build/` |
+| `npm run preview` | Serves the production build locally               |
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## 📁 Project structure
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+```
+src/
+├── assets/lotties/     # Lottie animation files
+├── components/         # UI components (cards, forecasts, location search)
+├── contexts/           # LocationContext: shared selected location
+├── hooks/Request/      # Custom hooks wrapping each API request
+└── services/           # Axios instances (WeatherAPI, Geoapify) and MUI theme
+```
 
-### Code Splitting
+## 🔄 How it works
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+1. On load, the app asks for the device's coordinates.
+2. The coordinates go to Geoapify's reverse geocoding to find the city name.
+3. The city goes to WeatherAPI's `forecast.json` endpoint, which returns the current weather plus the hourly and daily forecast.
+4. When you pick another city in the search dialog, `LocationContext` updates and the forecast is fetched again.
 
-### Analyzing the Bundle Size
+## 👤 Author
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+**Allan** – [GitHub @allansgx](https://github.com/allansgx)

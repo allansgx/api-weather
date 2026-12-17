@@ -6,7 +6,7 @@ import { Box } from '@mui/material'
 import { TitleCard } from '../TitleCard'
 import { DayForecast } from "./Components/DayForecast";
 
-export function DaysForecast({ days }) {
+export function DaysForecast({ days = [] }) {
     return (
         <Box className={`${styles.container} shadowCard`}>
             <TitleCard
@@ -34,8 +34,4 @@ export function DaysForecast({ days }) {
 
 DaysForecast.propTypes = {
     days: PropTypes.instanceOf(Array)
-}
-
-DaysForecast.defaultProps = {
-    days: []
 }

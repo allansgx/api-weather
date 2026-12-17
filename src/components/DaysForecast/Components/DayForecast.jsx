@@ -51,7 +51,3 @@ DayForecast.propTypes = {
     maxTemp: PropTypes.number.isRequired,
     chanceOfRain: PropTypes.number.isRequired
 }
-
-DayForecast.defaultProps = {
-
-}
