@@ -1,7 +1,7 @@
 <h1 align="center">🌤️ Weather App</h1>
 
 <p align="center">
-  A responsive weather dashboard built with React that detects your location automatically and shows current conditions, hourly and multi-day forecasts.
+  A responsive weather dashboard built with React and TypeScript that detects your location automatically and shows current conditions, hourly and multi-day forecasts.
 </p>
 
 <p align="center">
@@ -10,6 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white" alt="React 18" />
+  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/MUI-5-007FFF?logo=mui&logoColor=white" alt="MUI 5" />
   <img src="https://img.shields.io/badge/Axios-1.x-5A29E4?logo=axios&logoColor=white" alt="Axios" />
   <img src="https://img.shields.io/badge/Deploy-Netlify-00C7B7?logo=netlify&logoColor=white" alt="Netlify" />
@@ -37,6 +38,7 @@
 | Category      | Technology                                                                 |
 | ------------- | -------------------------------------------------------------------------- |
 | Framework     | [React 18](https://react.dev/) + [Vite](https://vite.dev/)                 |
+| Language      | [TypeScript](https://www.typescriptlang.org/) (strict mode)                |
 | UI            | [Material UI 5](https://mui.com/) + Emotion, CSS Modules                   |
 | HTTP          | [Axios](https://axios-http.com/)                                           |
 | Animations    | [lottie-react](https://github.com/Gamote/lottie-react)                     |
@@ -85,7 +87,8 @@ The app runs at [http://localhost:3000](http://localhost:3000).
 | Command           | Description                                       |
 | ----------------- | ------------------------------------------------- |
 | `npm start`       | Runs the app in development mode (alias: `npm run dev`) |
-| `npm run build`   | Creates an optimized production build in `build/` |
+| `npm run build`   | Type-checks and creates an optimized production build in `build/` |
+| `npm run typecheck` | Runs the TypeScript compiler without emitting files |
 | `npm run preview` | Serves the production build locally               |
 
 ## 📁 Project structure
@@ -96,7 +99,8 @@ src/
 ├── components/         # UI components (cards, forecasts, location search)
 ├── contexts/           # LocationContext: shared selected location
 ├── hooks/Request/      # Custom hooks wrapping each API request
-└── services/           # Axios instances (WeatherAPI, Geoapify) and MUI theme
+├── services/           # Axios instances (WeatherAPI, Geoapify) and MUI theme
+└── types/              # TypeScript types for the WeatherAPI and Geoapify responses
 ```
 
 ## 🔄 How it works
