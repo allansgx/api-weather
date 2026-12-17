@@ -1,12 +1,16 @@
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { visualizer } from 'rollup-plugin-visualizer'
 
 const DAY_IN_SECONDS = 60 * 60 * 24
 
 export default defineConfig({
     plugins: [
         react(),
+        // `npm run analyze` abre um mapa do que pesa em cada bloco do bundle
+        process.env.ANALYZE ? visualizer({ filename: 'build/stats.html', gzipSize: true, open: true }) : null,
         // Torna o app instalável e utilizável offline (service worker gerado pelo Workbox)
         VitePWA({
             registerType: 'autoUpdate',
@@ -80,6 +84,7 @@ export default defineConfig({
     ],
     resolve: {
         alias: [
+            { find: /^@\//, replacement: fileURLToPath(new URL('./src/', import.meta.url)) },
             // O campo "browser" do lottie-react aponta para um build UMD, que chega
             // como objeto no import default. Força o build ESM.
             { find: /^lottie-react$/, replacement: 'lottie-react/build/index.es.js' },
@@ -87,6 +92,13 @@ export default defineConfig({
             // arquivos CommonJS. Redireciona para a versão ESM do pacote.
             { find: /^@mui\/icons-material\/(?!esm\/)(.+)$/, replacement: '@mui/icons-material/esm/$1' },
         ],
+    },
+    test: {
+        environment: 'jsdom',
+        globals: true,
+        setupFiles: ['./src/test/setup.ts'],
+        css: false,
+        coverage: { provider: 'v8', include: ['src/**/*.{ts,tsx}'], exclude: ['src/test/**', 'src/**/*.d.ts'] },
     },
     server: {
         port: 3000,
@@ -99,5 +111,25 @@ export default defineConfig({
     build: {
         // Mantém a mesma pasta de saída do Create React App (usada pelo Netlify)
         outDir: 'build',
+        rolldownOptions: {
+            output: {
+                // Bibliotecas em blocos próprios: mudam pouco, então o navegador reaproveita o cache entre deploys
+                advancedChunks: {
+                    groups: [
+                        { name: 'vendor-react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+                        { name: 'vendor-mui', test: /node_modules[\\/](@mui|@emotion)[\\/]/ },
+                        {
+                            name: 'vendor-charts',
+                            test: /node_modules[\\/](recharts|d3-[^\\/]+|victory-vendor|es-toolkit)[\\/]/,
+                        },
+                        {
+                            name: 'vendor-motion',
+                            test: /node_modules[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/,
+                        },
+                        { name: 'vendor-lottie', test: /node_modules[\\/](lottie-react|lottie-web)[\\/]/ },
+                    ],
+                },
+            },
+        },
     },
 })
