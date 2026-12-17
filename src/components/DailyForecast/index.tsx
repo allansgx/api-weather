@@ -1,7 +1,9 @@
 import CalendarMonthRoundedIcon from '@mui/icons-material/CalendarMonthRounded'
 import WaterDropRoundedIcon from '@mui/icons-material/WaterDropRounded'
 import type { ForecastDay } from '../../types/weather'
-import { formatTemp, formatWeekday, getIconUrl, getTemperatureColor } from '../../utils/weather'
+import { usePreferences } from '../../contexts/PreferencesContext'
+import { useUnits } from '../../hooks/useUnits'
+import { formatWeekday, getIconUrl, getTemperatureColor } from '../../utils/weather'
 import { Panel } from '../Panel'
 import styles from './styles.module.css'
 
@@ -14,6 +16,9 @@ interface DailyForecastProps {
 }
 
 export function DailyForecast({ days, today, currentTemp, order }: DailyForecastProps) {
+    const { t, locale } = usePreferences()
+    const { formatTemp } = useUnits()
+
     // Datas ISO ("yyyy-MM-dd") podem ser comparadas como texto
     const upcomingDays = days.filter(({ date }) => date >= today)
 
@@ -24,7 +29,7 @@ export function DailyForecast({ days, today, currentTemp, order }: DailyForecast
     const toPercent = (celsius: number) => ((celsius - rangeMin) / span) * 100
 
     return (
-        <Panel title={`${upcomingDays.length}-day forecast`} icon={<CalendarMonthRoundedIcon />} order={order}>
+        <Panel title={t('daily.title', { count: upcomingDays.length })} icon={<CalendarMonthRoundedIcon />} order={order}>
             <ol className={styles.list}>
                 {upcomingDays.map(({ date, day }) => {
                     const isToday = date === today
@@ -34,7 +39,7 @@ export function DailyForecast({ days, today, currentTemp, order }: DailyForecast
 
                     return (
                         <li key={date} className={styles.row}>
-                            <span className={styles.day}>{isToday ? 'Today' : formatWeekday(date)}</span>
+                            <span className={styles.day}>{isToday ? t('daily.today') : formatWeekday(date, locale)}</span>
 
                             <span className={styles.condition}>
                                 <img src={getIconUrl(day.condition.icon)} alt={day.condition.text} width={34} height={34} />
@@ -53,7 +58,7 @@ export function DailyForecast({ days, today, currentTemp, order }: DailyForecast
                             <span
                                 className={styles.track}
                                 role="img"
-                                aria-label={`Low ${formatTemp(day.mintemp_c)}, high ${formatTemp(day.maxtemp_c)}`}
+                                aria-label={t('daily.range', { min: formatTemp(day.mintemp_c), max: formatTemp(day.maxtemp_c) })}
                             >
                                 <span
                                     className={styles.range}
@@ -67,7 +72,7 @@ export function DailyForecast({ days, today, currentTemp, order }: DailyForecast
                                     <span
                                         className={styles.now}
                                         style={{ left: `${toPercent(currentTemp)}%` }}
-                                        title={`Now ${formatTemp(currentTemp)}`}
+                                        title={t('daily.now', { temp: formatTemp(currentTemp) })}
                                     />
                                 )}
                             </span>

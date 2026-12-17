@@ -33,6 +33,10 @@
 - **Hourly chart** – temperature curve for the next 24 hours with rain chance, in the city's local time; hover or tab through the hours for details.
 - **10-day forecast** – temperature range bars on a shared scale, colored from cool to warm, with the current temperature marked on today's bar.
 - **Detail cards** – air quality (US EPA index and pollutants), sunrise and sunset arc, UV index, wind compass, feels like, humidity, precipitation, visibility, pressure and moon phase.
+- **Rain radar** – animated map of the last two hours of precipitation, centered on the city, with play/pause and a timeline. The map code is downloaded only when it appears on screen.
+- **Favorite cities** – star a city to pin it in a quick-switch bar and at the top of the search; saved in the browser and synced across tabs.
+- **°C/°F and English/Portuguese** – unit and language switch in the settings menu, detected from the browser on the first visit. Conditions, dates, numbers and wind directions follow the language.
+- **Installable and offline-ready (PWA)** – service worker caches the app, icons, fonts and map tiles; without a connection, the app shows the last saved forecast.
 - **Severe weather alerts** from official sources, when there are any.
 - **Loading and error states** – skeleton that mirrors the layout, and a retry screen with the API's message.
 - **Responsive and accessible** – two-column layout on desktop, single column on mobile, semantic markup, keyboard support and `prefers-reduced-motion`.
@@ -46,8 +50,11 @@
 | UI            | [Material UI 5](https://mui.com/) + Emotion, CSS Modules                   |
 | HTTP          | [Axios](https://axios-http.com/)                                           |
 | Charts        | [Recharts](https://recharts.org/)                                          |
+| Map           | [MapLibre GL](https://maplibre.org/) with [OpenFreeMap](https://openfreemap.org/) tiles and [RainViewer](https://www.rainviewer.com/api.html) radar (all free, no API key) |
+| PWA           | [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) (Workbox)              |
 | Animations    | [Motion](https://motion.dev/) and [lottie-react](https://github.com/Gamote/lottie-react) (loaded on demand) |
-| State         | React Context API + custom hooks                                           |
+| State         | React Context API + custom hooks, persisted in `localStorage`              |
+| i18n          | Typed message dictionaries (`src/i18n`): a missing Portuguese key fails the build |
 | Weather data  | [WeatherAPI.com](https://www.weatherapi.com/)                              |
 | Geocoding     | [Geoapify](https://www.geoapify.com/) (autocomplete and reverse geocoding) |
 
@@ -102,13 +109,14 @@ The app runs at [http://localhost:3000](http://localhost:3000).
 src/
 ├── assets/lotties/     # Lottie animation files
 ├── components/         # UI components (header, search, forecasts, detail cards, background)
-├── contexts/           # LocationContext: selected location, synced with the URL
-├── hooks/              # Geolocation, debounce, lazy Lottie loading
+├── contexts/           # Location (synced with the URL), preferences (units, language) and favorites
+├── hooks/              # Geolocation, units, online status, install prompt, debounce, lazy Lottie loading
 │   └── Request/        # Custom hooks wrapping each API request
+├── i18n/               # English and Portuguese messages
 ├── services/           # Axios instances (WeatherAPI, Geoapify) and MUI theme
 ├── theme/              # Weather scenes: sky gradients, particles and animations per condition
 ├── types/              # TypeScript types for the WeatherAPI and Geoapify responses
-└── utils/              # Formatting and interpretation of weather data
+└── utils/              # Formatting and interpretation of weather data, last-forecast cache
 ```
 
 ## 🔄 How it works
@@ -118,6 +126,7 @@ src/
 3. The coordinates go to WeatherAPI's `forecast.json` endpoint, which returns the current weather, the hourly and daily forecast, air quality, astronomy data and alerts.
 4. The condition code and day/night flag pick a scene (`src/theme/scenes.ts`) that drives the background and the main animation.
 5. When you pick another city in the search, `LocationContext` updates, the URL changes and the forecast is fetched again.
+6. Each successful forecast is saved in `localStorage`; if a later request fails for lack of connection, that copy is shown with an offline notice.
 
 ## 📄 License
 

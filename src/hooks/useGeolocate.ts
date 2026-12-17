@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocationContext } from '../contexts/LocationContext'
+import { usePreferences } from '../contexts/PreferencesContext'
 import { useRequestGeoLocation } from './Request/useRequestGeoLocation'
 
 /** Localização aproximada pelo IP, usada quando o navegador não informa a posição */
@@ -12,6 +13,7 @@ const IP_LOCATION_QUERY = 'auto:ip'
 export function useGeolocate() {
     const { setLocation } = useLocationContext()
     const { getGeoLocation } = useRequestGeoLocation()
+    const { language } = usePreferences()
     const [isLocating, setIsLocating] = useState(false)
     const isMounted = useRef(true)
 
@@ -40,7 +42,7 @@ export function useGeolocate() {
             ({ coords }) => {
                 const query = `${coords.latitude},${coords.longitude}`
 
-                getGeoLocation(coords.latitude, coords.longitude)
+                getGeoLocation(coords.latitude, coords.longitude, language)
                     .then((data) => finish(query, data.features[0]?.properties.city))
                     .catch((error: unknown) => {
                         console.error('Falha ao identificar a cidade:', error)
@@ -51,7 +53,7 @@ export function useGeolocate() {
             { timeout: 10_000, maximumAge: 10 * 60 * 1000 },
         )
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [setLocation])
+    }, [setLocation, language])
 
     return { locate, isLocating }
 }

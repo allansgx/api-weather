@@ -3,7 +3,9 @@ import { Area, AreaChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from 'rech
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 import WaterDropRoundedIcon from '@mui/icons-material/WaterDropRounded'
 import type { HourForecast } from '../../types/weather'
-import { formatTemp, formatWeekday, getIconUrl } from '../../utils/weather'
+import { usePreferences } from '../../contexts/PreferencesContext'
+import { useUnits } from '../../hooks/useUnits'
+import { formatWeekday, getIconUrl } from '../../utils/weather'
 import { Panel } from '../Panel'
 import styles from './styles.module.css'
 
@@ -23,9 +25,17 @@ interface HourPoint {
     icon: string
     condition: string
     rainChance: number
+    /** Primeira hora de um novo dia (o rótulo mostra o dia da semana) */
+    isDayStart: boolean
 }
 
-function toPoints(hours: HourForecast[]): HourPoint[] {
+interface PointOptions {
+    nowLabel: string
+    locale: string
+    toTemp: (celsius: number) => number
+}
+
+function toPoints(hours: HourForecast[], { nowLabel, locale, toTemp }: PointOptions): HourPoint[] {
     // `time_epoch` é absoluto (UTC), então a comparação funciona em qualquer fuso
     const nowEpoch = Date.now() / 1000
 
@@ -35,12 +45,13 @@ function toPoints(hours: HourForecast[]): HourPoint[] {
         .map((hour, index) => {
             // `time` já vem no horário local da cidade: "yyyy-MM-dd HH:mm"
             const clock = hour.time.slice(11, 16)
-            const label = index === 0 ? 'Now' : clock === '00:00' ? formatWeekday(hour.time.slice(0, 10)) : clock
+            const label = index === 0 ? nowLabel : clock === '00:00' ? formatWeekday(hour.time.slice(0, 10), locale) : clock
 
             return {
                 key: hour.time,
                 label,
-                temp: Math.round(hour.temp_c),
+                temp: Math.round(toTemp(hour.temp_c)),
+                isDayStart: index > 0 && clock === '00:00',
                 icon: hour.condition.icon,
                 condition: hour.condition.text,
                 rainChance: hour.chance_of_rain,
@@ -54,7 +65,10 @@ interface HourlyForecastProps {
 }
 
 export function HourlyForecast({ hours, order }: HourlyForecastProps) {
-    const points = toPoints(hours)
+    const { t, locale } = usePreferences()
+    const { toTemp } = useUnits()
+    const points = toPoints(hours, { nowLabel: t('hourly.now'), locale, toTemp })
+    const formatTemp = (value: number) => `${value}°`
     const [activeIndex, setActiveIndex] = useState(0)
     const gradientId = useId()
 
@@ -83,10 +97,10 @@ export function HourlyForecast({ hours, order }: HourlyForecastProps) {
     )
 
     return (
-        <Panel title="Hourly forecast" icon={<ScheduleRoundedIcon />} action={readout} order={order}>
+        <Panel title={t('hourly.title')} icon={<ScheduleRoundedIcon />} action={readout} order={order}>
             <div className={styles.scroller}>
                 <div className={styles.track} style={{ width }} onMouseLeave={() => setActiveIndex(0)}>
-                    <ol className={styles.columns} aria-label="Temperature for the next 24 hours">
+                    <ol className={styles.columns} aria-label={t('hourly.listLabel')}>
                         {points.map((point, index) => (
                             <li
                                 key={point.key}
@@ -96,9 +110,14 @@ export function HourlyForecast({ hours, order }: HourlyForecastProps) {
                                 tabIndex={0}
                                 onMouseEnter={() => setActiveIndex(index)}
                                 onFocus={() => setActiveIndex(index)}
-                                aria-label={`${point.label}: ${formatTemp(point.temp)}, ${point.condition}, ${point.rainChance}% chance of rain`}
+                                aria-label={t('hourly.hourLabel', {
+                                    hour: point.label,
+                                    temp: formatTemp(point.temp),
+                                    condition: point.condition,
+                                    rain: point.rainChance,
+                                })}
                             >
-                                <span className={point.label.length === 3 && index > 0 ? styles.dayLabel : styles.hourLabel}>
+                                <span className={point.isDayStart ? styles.dayLabel : styles.hourLabel}>
                                     {point.label}
                                 </span>
                                 <img src={getIconUrl(point.icon)} alt="" width={36} height={36} />

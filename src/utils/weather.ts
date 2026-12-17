@@ -1,9 +1,6 @@
 // Funções puras de formatação e interpretação dos dados da WeatherAPI.
-
-/** 26.7 -> "27°" */
-export function formatTemp(celsius: number): string {
-    return `${Math.round(celsius)}°`
-}
+// Textos voltam como chaves de tradução (MessageKey); quem exibe chama t().
+import type { MessageKey } from '../i18n/messages'
 
 /** A WeatherAPI envia ícones 64x64 sem protocolo; a mesma CDN também tem a versão 128x128. */
 export function getIconUrl(icon: string, size: 64 | 128 = 64): string {
@@ -35,31 +32,41 @@ export function formatMinutes(totalMinutes: number): string {
     return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
-/** 195 -> "3h 15m" */
-export function formatDuration(totalMinutes: number): string {
+/** 195 -> "3h 15m" (em português, "3h 15min") */
+export function formatDuration(totalMinutes: number, locale: string): string {
+    const minuteSuffix = locale.startsWith('pt') ? 'min' : 'm'
     const hours = Math.floor(totalMinutes / 60)
     const minutes = Math.round(totalMinutes % 60)
-    if (hours === 0) return `${minutes}m`
-    return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}m`
+    if (hours === 0) return `${minutes}${minuteSuffix}`
+    return minutes === 0 ? `${hours}h` : `${hours}h ${minutes}${minuteSuffix}`
 }
 
-const longDateFormatter = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    timeZone: 'UTC',
-})
+// As datas "yyyy-MM-dd" são lidas como meia-noite UTC e formatadas em UTC,
+// assim o dia não muda conforme o fuso horário do usuário.
+const utcDate = (date: string) => new Date(`${date.slice(0, 10)}T00:00:00Z`)
 
-const weekdayFormatter = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'UTC' })
+/** "2026-12-17 21:26" -> "Thursday, December 17" / "quinta-feira, 17 de dezembro" */
+export function formatLongDate(localTime: string, locale: string): string {
+    const formatted = new Intl.DateTimeFormat(locale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(utcDate(localTime))
 
-/** "2026-12-17 21:26" -> "Thursday, December 17" (datas lidas em UTC para não depender do fuso do usuário) */
-export function formatLongDate(localTime: string): string {
-    return longDateFormatter.format(new Date(`${localTime.slice(0, 10)}T00:00:00Z`))
+    return formatted.charAt(0).toUpperCase() + formatted.slice(1)
 }
 
-/** "2026-12-18" -> "Fri" */
-export function formatWeekday(date: string): string {
-    return weekdayFormatter.format(new Date(`${date}T00:00:00Z`))
+/** "2026-12-18" -> "Fri" / "Sex" */
+export function formatWeekday(date: string, locale: string): string {
+    const formatted = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(utcDate(date))
+    const clean = formatted.replace('.', '')
+    return clean.charAt(0).toUpperCase() + clean.slice(1)
+}
+
+/** Grau (0 = norte) -> índice de 0 a 15 na rosa dos ventos de 16 pontos */
+export function windDirectionIndex(degree: number): number {
+    return Math.round((((degree % 360) + 360) % 360) / 22.5) % 16
 }
 
 // ---------------------------------------------------------------------------
@@ -67,57 +74,73 @@ export function formatWeekday(date: string): string {
 // ---------------------------------------------------------------------------
 
 export interface Level {
-    label: string
+    key: MessageKey
     /** Posição de 0 a 1 no medidor */
     position: number
 }
 
 export function getUvLevel(uv: number): Level {
     const position = Math.min(uv / 11, 1)
-    if (uv < 3) return { label: 'Low', position }
-    if (uv < 6) return { label: 'Moderate', position }
-    if (uv < 8) return { label: 'High', position }
-    if (uv < 11) return { label: 'Very high', position }
-    return { label: 'Extreme', position }
+    if (uv < 3) return { key: 'uv.low', position }
+    if (uv < 6) return { key: 'uv.moderate', position }
+    if (uv < 8) return { key: 'uv.high', position }
+    if (uv < 11) return { key: 'uv.veryHigh', position }
+    return { key: 'uv.extreme', position }
 }
-
-const EPA_LABELS = ['Good', 'Moderate', 'Unhealthy for sensitive groups', 'Unhealthy', 'Very unhealthy', 'Hazardous']
 
 /** Índice US EPA: 1 (bom) a 6 (perigoso) */
 export function getAirQualityLevel(epaIndex: number): Level {
-    const index = Math.min(Math.max(Math.round(epaIndex), 1), 6)
-    return { label: EPA_LABELS[index - 1] ?? 'Unknown', position: (index - 0.5) / 6 }
+    const index = Math.min(Math.max(Math.round(epaIndex), 1), 6) as 1 | 2 | 3 | 4 | 5 | 6
+    return { key: `aqi.${index}`, position: (index - 0.5) / 6 }
 }
 
-export function describeHumidity(humidity: number): string {
-    if (humidity < 30) return 'Dry air'
-    if (humidity <= 60) return 'Comfortable'
-    if (humidity <= 80) return 'Humid'
-    return 'Very humid'
+export function describeHumidity(humidity: number): MessageKey {
+    if (humidity < 30) return 'humidity.dry'
+    if (humidity <= 60) return 'humidity.comfortable'
+    if (humidity <= 80) return 'humidity.humid'
+    return 'humidity.veryHumid'
 }
 
-export function describeVisibility(km: number): string {
-    if (km >= 10) return 'Perfectly clear view'
-    if (km >= 5) return 'Good visibility'
-    if (km >= 2) return 'Haze is reducing visibility'
-    return 'Poor visibility, fog or heavy rain'
+export function describeVisibility(km: number): MessageKey {
+    if (km >= 10) return 'visibility.perfect'
+    if (km >= 5) return 'visibility.good'
+    if (km >= 2) return 'visibility.haze'
+    return 'visibility.poor'
 }
 
-export function describePressure(mb: number): string {
-    if (mb < 1009) return 'Low pressure, unsettled weather'
-    if (mb > 1022) return 'High pressure, stable weather'
-    return 'Normal pressure'
+export function describePressure(mb: number): MessageKey {
+    if (mb < 1009) return 'pressure.low'
+    if (mb > 1022) return 'pressure.high'
+    return 'pressure.normal'
 }
 
-export function describeFeelsLike(feelsLike: number, actual: number): string {
+export function describeFeelsLike(feelsLike: number, actual: number): MessageKey {
     const difference = Math.round(feelsLike - actual)
-    if (difference >= 2) return 'Humidity makes it feel warmer'
-    if (difference <= -2) return 'Wind makes it feel cooler'
-    return 'Similar to the actual temperature'
+    if (difference >= 2) return 'feelsLike.warmer'
+    if (difference <= -2) return 'feelsLike.cooler'
+    return 'feelsLike.similar'
+}
+
+const MOON_PHASES = [
+    'New Moon',
+    'Waxing Crescent',
+    'First Quarter',
+    'Waxing Gibbous',
+    'Full Moon',
+    'Waning Gibbous',
+    'Last Quarter',
+    'Waning Crescent',
+] as const
+
+/** A API devolve a fase da lua só em inglês, ex.: "First Quarter" */
+export function getMoonPhaseKey(phase: string): MessageKey | null {
+    const match = MOON_PHASES.find((name) => name.toLowerCase() === phase.trim().toLowerCase())
+    return match ? `moon.${match}` : null
 }
 
 // ---------------------------------------------------------------------------
 // Cor por temperatura: escala divergente (frio -> neutro -> quente), sem arco-íris.
+// Sempre calculada em °C, qualquer que seja a unidade exibida.
 // ---------------------------------------------------------------------------
 
 const TEMPERATURE_STOPS: Array<[celsius: number, rgb: [number, number, number]]> = [

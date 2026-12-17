@@ -53,9 +53,11 @@ export function FillBar({ percent, label }: FillBarProps) {
 interface CompassProps {
     /** Direção de onde o vento vem, em graus (0 = norte) */
     degree: number
+    /** Norte, leste, sul e oeste no idioma atual */
+    letters: readonly [string, string, string, string]
 }
 
-export function Compass({ degree }: CompassProps) {
+export function Compass({ degree, letters }: CompassProps) {
     // A seta aponta para onde o vento vai, por isso soma 180°
     const rotation = (degree + 180) % 360
 
@@ -74,17 +76,18 @@ export function Compass({ degree }: CompassProps) {
                     transform={`rotate(${i * 10} 50 50)`}
                 />
             ))}
-            {(['N', 'E', 'S', 'W'] as const).map((letter, i) => {
+            {letters.map((letter, i) => {
                 const angle = (i * Math.PI) / 2
+                const isNorth = i === 0
                 return (
                     <text
-                        key={letter}
+                        key={i}
                         x={50 + Math.sin(angle) * 28}
                         y={50 - Math.cos(angle) * 28 + 4}
                         textAnchor="middle"
                         fontSize="11"
-                        fontWeight={letter === 'N' ? 700 : 500}
-                        fill={letter === 'N' ? '#ffffff' : 'rgba(255,255,255,0.7)'}
+                        fontWeight={isNorth ? 700 : 500}
+                        fill={isNorth ? '#ffffff' : 'rgba(255,255,255,0.7)'}
                     >
                         {letter}
                     </text>

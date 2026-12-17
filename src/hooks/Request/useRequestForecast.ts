@@ -8,6 +8,8 @@ interface ForecastOptions {
     airQuality?: boolean
     /** Inclui alertas meteorológicos */
     alerts?: boolean
+    /** Idioma do texto das condições (ex.: "pt" -> "Chuva fraca") */
+    lang?: string
 }
 
 export function useRequestForecast() {
@@ -16,7 +18,7 @@ export function useRequestForecast() {
      */
     const getForecast = async (
         local: string,
-        { days = 1, airQuality = true, alerts = true }: ForecastOptions = {},
+        { days = 1, airQuality = true, alerts = true, lang = 'en' }: ForecastOptions = {},
     ): Promise<ForecastResponse> => {
         const response = await api.get<ForecastResponse>('/forecast.json', {
             params: {
@@ -24,6 +26,7 @@ export function useRequestForecast() {
                 days,
                 aqi: airQuality ? 'yes' : 'no',
                 alerts: alerts ? 'yes' : 'no',
+                lang,
             },
         })
 

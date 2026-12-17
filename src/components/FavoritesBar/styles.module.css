@@ -1,0 +1,56 @@
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-top: -6px;
+}
+
+.icon {
+    flex-shrink: 0;
+    font-size: 1.2rem;
+    color: #ffd36e;
+}
+
+.list {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 2px;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.list::-webkit-scrollbar {
+    display: none;
+}
+
+.chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 999px !important;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.chip:hover {
+    background: var(--glass-bg-strong);
+}
+
+.chip[aria-current] {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0d1430;
+    border-color: transparent;
+}
+
+.country {
+    font-size: 0.75rem;
+    opacity: 0.7;
+}

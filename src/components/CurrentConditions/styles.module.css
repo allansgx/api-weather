@@ -12,6 +12,25 @@
     gap: 2px;
 }
 
+.cityRow {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.favoriteButton {
+    color: var(--text-secondary) !important;
+    font-size: 1.5rem !important;
+}
+
+.favoriteButton:hover {
+    color: var(--text-primary) !important;
+}
+
+.starActive {
+    color: #ffd36e;
+}
+
 .city {
     display: flex;
     align-items: center;

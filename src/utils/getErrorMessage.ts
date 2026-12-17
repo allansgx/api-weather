@@ -1,4 +1,5 @@
 import { isAxiosError } from 'axios'
+import type { MessageKey } from '../i18n/messages'
 
 /** Formato do corpo de erro da WeatherAPI, ex.: { error: { code: 1006, message: "No matching location found." } } */
 interface WeatherApiErrorBody {
@@ -8,18 +9,19 @@ interface WeatherApiErrorBody {
     }
 }
 
-export function getErrorMessage(error: unknown): string {
+/** Mensagem da API, quando houver (ela já vem no idioma pedido), ou uma chave de tradução genérica. */
+export function getErrorMessage(error: unknown): { message: string } | { key: MessageKey } {
     if (isAxiosError<WeatherApiErrorBody>(error)) {
         const apiMessage = error.response?.data?.error?.message
 
         if (apiMessage) {
-            return apiMessage
+            return { message: apiMessage }
         }
 
         if (!error.response) {
-            return 'Could not reach the weather service. Check your connection.'
+            return { key: 'error.network' }
         }
     }
 
-    return 'Something went wrong while loading the forecast.'
+    return { key: 'error.generic' }
 }

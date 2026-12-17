@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import CloudOffRoundedIcon from '@mui/icons-material/CloudOffRounded'
 import { useRequestForecast } from '../../hooks/Request/useRequestForecast'
 import { useGeolocate } from '../../hooks/useGeolocate'
+import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useLocationContext } from '../../contexts/LocationContext'
+import { usePreferences } from '../../contexts/PreferencesContext'
 import type { ForecastResponse } from '../../types/weather'
 import { DEFAULT_SCENE, getScene } from '../../theme/scenes'
 import { getErrorMessage } from '../../utils/getErrorMessage'
+import { loadLastForecast, saveLastForecast } from '../../utils/forecastCache'
 import { WeatherBackground } from '../WeatherBackground'
 import { Header } from '../Header'
+import { FavoritesBar } from '../FavoritesBar'
 import { AlertBanner } from '../AlertBanner'
 import { CurrentConditions } from '../CurrentConditions'
 import { HourlyForecast } from '../HourlyForecast'
@@ -16,6 +21,9 @@ import { ErrorState } from '../ErrorState'
 import { ForecastSkeleton } from '../ForecastSkeleton'
 import styles from './styles.module.css'
 
+// O mapa (Leaflet) é a parte mais pesada da página: só é baixado quando a previsão aparece
+const RadarMap = lazy(() => import('../RadarMap'))
+
 const FORECAST_DAYS = 10
 
 type Status = 'idle' | 'loading' | 'success' | 'error'
@@ -24,11 +32,15 @@ export function Dashboard() {
     const { getForecast } = useRequestForecast()
     const { location } = useLocationContext()
     const { locate, isLocating } = useGeolocate()
+    const { language, t } = usePreferences()
+    const isOnline = useOnlineStatus()
 
     const [forecast, setForecast] = useState<ForecastResponse | null>(null)
     const [status, setStatus] = useState<Status>('idle')
-    const [errorMessage, setErrorMessage] = useState('')
+    const [error, setError] = useState<ReturnType<typeof getErrorMessage>>({ key: 'error.generic' })
     const [retryCount, setRetryCount] = useState(0)
+    /** A previsão exibida é a última salva, porque a rede falhou */
+    const [isStale, setIsStale] = useState(false)
 
     // Na primeira carga, usa a posição do dispositivo (ou a localização pelo IP)
     useEffect(() => {
@@ -45,16 +57,29 @@ export function Dashboard() {
         let ignore = false
         setStatus('loading')
 
-        getForecast(location.query, { days: FORECAST_DAYS })
+        getForecast(location.query, { days: FORECAST_DAYS, lang: language })
             .then((data) => {
                 if (ignore) return
                 setForecast(data)
+                setIsStale(false)
                 setStatus('success')
+                saveLastForecast(data)
             })
-            .catch((error: unknown) => {
+            .catch((requestError: unknown) => {
                 if (ignore) return
-                console.error('Falha ao buscar a previsão:', error)
-                setErrorMessage(getErrorMessage(error))
+                console.error('Falha ao buscar a previsão:', requestError)
+                const errorMessage = getErrorMessage(requestError)
+
+                // Sem conexão: mostra a última previsão salva em vez da tela de erro
+                const lastForecast = 'key' in errorMessage && errorMessage.key === 'error.network' ? loadLastForecast() : null
+                if (lastForecast) {
+                    setForecast(lastForecast)
+                    setIsStale(true)
+                    setStatus('success')
+                    return
+                }
+
+                setError(errorMessage)
                 setStatus('error')
             })
 
@@ -62,14 +87,19 @@ export function Dashboard() {
             ignore = true
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [location, retryCount])
+    }, [location, retryCount, language])
 
     const scene = forecast ? getScene(forecast.current.condition.code, forecast.current.is_day === 1) : DEFAULT_SCENE
-    const locationLabel = location?.label ?? forecast?.location.name ?? 'Locating…'
+    const locationLabel = location?.label ?? forecast?.location.name ?? t('app.locating')
 
     const renderContent = () => {
         if (status === 'error') {
-            return <ErrorState message={errorMessage} onRetry={() => setRetryCount((count) => count + 1)} />
+            return (
+                <ErrorState
+                    message={'message' in error ? error.message : t(error.key)}
+                    onRetry={() => setRetryCount((count) => count + 1)}
+                />
+            )
         }
 
         if (!forecast) {
@@ -81,7 +111,7 @@ export function Dashboard() {
 
         return (
             // A `key` reinicia as animações de entrada quando a cidade muda
-            <div key={forecast.location.localtime_epoch + forecast.location.name} className={styles.content}>
+            <div key={`${forecast.location.lat},${forecast.location.lon}`} className={styles.content}>
                 {alerts.length > 0 && <AlertBanner alerts={alerts} />}
 
                 <main
@@ -104,6 +134,15 @@ export function Dashboard() {
                         <WeatherDetails forecast={forecast} order={3} />
                     </div>
                 </main>
+
+                <Suspense fallback={<div className={`glass ${styles.radarPlaceholder}`}>{t('radar.loading')}</div>}>
+                    <RadarMap
+                        lat={forecast.location.lat}
+                        lon={forecast.location.lon}
+                        timeZone={forecast.location.tz_id}
+                        order={13}
+                    />
+                </Suspense>
             </div>
         )
     }
@@ -114,16 +153,30 @@ export function Dashboard() {
 
             <div className={styles.page}>
                 <Header onLocate={locate} isLocating={isLocating} />
+
+                {(!isOnline || isStale) && (
+                    <p className={`glass ${styles.offline}`} role="status">
+                        <CloudOffRoundedIcon aria-hidden="true" />
+                        {t('app.offline')}
+                    </p>
+                )}
+
+                <FavoritesBar forecast={forecast} />
+
                 {renderContent()}
 
                 <footer className={styles.footer}>
-                    Weather data by{' '}
+                    {t('app.footer.weather')}{' '}
                     <a href="https://www.weatherapi.com/" target="_blank" rel="noreferrer">
                         WeatherAPI.com
                     </a>{' '}
-                    · Geocoding by{' '}
+                    · {t('app.footer.geocoding')}{' '}
                     <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">
                         Geoapify
+                    </a>{' '}
+                    · {t('app.footer.radar')}{' '}
+                    <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">
+                        RainViewer
                     </a>
                 </footer>
             </div>

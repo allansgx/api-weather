@@ -9,6 +9,9 @@ import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded'
 import SpeedRoundedIcon from '@mui/icons-material/SpeedRounded'
 import DarkModeRoundedIcon from '@mui/icons-material/DarkModeRounded'
 import type { ForecastResponse } from '../../types/weather'
+import { usePreferences } from '../../contexts/PreferencesContext'
+import { useUnits } from '../../hooks/useUnits'
+import { COMPASS_LETTERS, WIND_DIRECTIONS } from '../../i18n/messages'
 import {
     describeFeelsLike,
     describeHumidity,
@@ -16,11 +19,12 @@ import {
     describeVisibility,
     formatDuration,
     formatMinutes,
-    formatTemp,
     getAirQualityLevel,
+    getMoonPhaseKey,
     getUvLevel,
     minutesFromClock,
     minutesFromLocalTime,
+    windDirectionIndex,
 } from '../../utils/weather'
 import { DetailTile } from './DetailTile'
 import { AIR_QUALITY_GRADIENT, Compass, FillBar, Meter, MoonPhase, SunArc, UV_GRADIENT } from './visuals'
@@ -35,6 +39,12 @@ interface WeatherDetailsProps {
 export function WeatherDetails({ forecast, order = 0 }: WeatherDetailsProps) {
     const { current, location } = forecast
     const [today, tomorrow] = forecast.forecast.forecastday
+    const { t, language } = usePreferences()
+    const units = useUnits()
+
+    const uv = getUvLevel(current.uv)
+    const windDirection = WIND_DIRECTIONS[language][windDirectionIndex(current.wind_degree)] ?? current.wind_dir
+    const moonPhaseKey = today ? getMoonPhaseKey(today.astro.moon_phase) : null
 
     return (
         <div className={styles.grid}>
@@ -48,84 +58,90 @@ export function WeatherDetails({ forecast, order = 0 }: WeatherDetailsProps) {
             />
 
             <DetailTile
-                title="UV index"
+                title={t('details.uv')}
                 icon={<WbSunnyRoundedIcon />}
-                value={Math.round(current.uv)}
-                description={getUvLevel(current.uv).label}
+                value={units.formatNumber(current.uv)}
+                description={t(uv.key)}
                 order={order + 2}
             >
                 <Meter
-                    position={getUvLevel(current.uv).position}
+                    position={uv.position}
                     gradient={UV_GRADIENT}
-                    label={`UV index ${Math.round(current.uv)}, ${getUvLevel(current.uv).label}`}
+                    label={t('details.uv.label', { value: units.formatNumber(current.uv), level: t(uv.key) })}
                 />
             </DetailTile>
 
             <DetailTile
-                title="Wind"
+                title={t('details.wind')}
                 icon={<NavigationRoundedIcon />}
-                value={Math.round(current.wind_kph)}
-                unit="km/h"
-                description={`From ${current.wind_dir} · gusts ${Math.round(current.gust_kph)} km/h`}
+                value={units.formatSpeed(current.wind_kph)}
+                unit={units.speedUnit}
+                description={t('details.wind.description', {
+                    direction: windDirection,
+                    gust: units.formatSpeed(current.gust_kph),
+                    unit: units.speedUnit,
+                })}
                 order={order + 3}
             >
-                <Compass degree={current.wind_degree} />
+                <Compass degree={current.wind_degree} letters={COMPASS_LETTERS[language]} />
             </DetailTile>
 
             <DetailTile
-                title="Feels like"
+                title={t('details.feelsLike')}
                 icon={<ThermostatRoundedIcon />}
-                value={formatTemp(current.feelslike_c)}
-                description={describeFeelsLike(current.feelslike_c, current.temp_c)}
+                value={units.formatTemp(current.feelslike_c)}
+                description={t(describeFeelsLike(current.feelslike_c, current.temp_c))}
                 order={order + 4}
             />
 
             <DetailTile
-                title="Humidity"
+                title={t('details.humidity')}
                 icon={<WaterDropRoundedIcon />}
                 value={current.humidity}
                 unit="%"
-                description={describeHumidity(current.humidity)}
+                description={t(describeHumidity(current.humidity))}
                 order={order + 5}
             >
-                <FillBar percent={current.humidity} label={`Humidity ${current.humidity}%`} />
+                <FillBar percent={current.humidity} label={t('details.humidity.label', { value: current.humidity })} />
             </DetailTile>
 
             <DetailTile
-                title="Precipitation"
+                title={t('details.precipitation')}
                 icon={<UmbrellaRoundedIcon />}
-                value={today ? today.day.totalprecip_mm.toFixed(1) : '0'}
-                unit="mm"
+                value={units.formatPrecipitation(today?.day.totalprecip_mm ?? 0)}
+                unit={units.precipitationUnit}
                 description={
-                    today ? `Expected today · ${today.day.daily_chance_of_rain}% chance of rain` : 'No data for today'
+                    today
+                        ? t('details.precipitation.description', { chance: today.day.daily_chance_of_rain })
+                        : t('details.precipitation.none')
                 }
                 order={order + 6}
             />
 
             <DetailTile
-                title="Visibility"
+                title={t('details.visibility')}
                 icon={<VisibilityRoundedIcon />}
-                value={Math.round(current.vis_km)}
-                unit="km"
-                description={describeVisibility(current.vis_km)}
+                value={units.formatDistance(current.vis_km)}
+                unit={units.distanceUnit}
+                description={t(describeVisibility(current.vis_km))}
                 order={order + 7}
             />
 
             <DetailTile
-                title="Pressure"
+                title={t('details.pressure')}
                 icon={<SpeedRoundedIcon />}
-                value={Math.round(current.pressure_mb)}
-                unit="hPa"
-                description={describePressure(current.pressure_mb)}
+                value={units.formatPressure(current.pressure_mb)}
+                unit={units.pressureUnit}
+                description={t(describePressure(current.pressure_mb))}
                 order={order + 8}
             />
 
             {today && (
                 <DetailTile
-                    title="Moon"
+                    title={t('details.moon')}
                     icon={<DarkModeRoundedIcon />}
                     value={`${today.astro.moon_illumination}%`}
-                    description={today.astro.moon_phase}
+                    description={moonPhaseKey ? t(moonPhaseKey) : today.astro.moon_phase}
                     order={order + 9}
                 >
                     <MoonPhase illumination={today.astro.moon_illumination} phase={today.astro.moon_phase} />
@@ -138,15 +154,17 @@ export function WeatherDetails({ forecast, order = 0 }: WeatherDetailsProps) {
 // ---------------------------------------------------------------------------
 
 function AirQualityTile({ forecast, order }: { forecast: ForecastResponse; order: number }) {
+    const { t } = usePreferences()
+    const { formatNumber } = useUnits()
     const airQuality = forecast.current.air_quality
 
     if (!airQuality) {
         return (
             <DetailTile
-                title="Air quality"
+                title={t('details.airQuality')}
                 icon={<AirRoundedIcon />}
                 value="—"
-                description="Air quality data is not available for this location."
+                description={t('details.airQuality.unavailable')}
                 wide
                 order={order}
             />
@@ -157,33 +175,37 @@ function AirQualityTile({ forecast, order }: { forecast: ForecastResponse; order
 
     return (
         <DetailTile
-            title="Air quality"
+            title={t('details.airQuality')}
             icon={<AirRoundedIcon />}
-            value={level.label}
-            description={`US EPA index ${airQuality['us-epa-index']} of 6`}
+            value={t(level.key)}
+            description={t('details.airQuality.index', { index: airQuality['us-epa-index'] })}
             wide
             order={order}
         >
-            <Meter position={level.position} gradient={AIR_QUALITY_GRADIENT} label={`Air quality: ${level.label}`} />
+            <Meter
+                position={level.position}
+                gradient={AIR_QUALITY_GRADIENT}
+                label={t('details.airQuality.label', { level: t(level.key) })}
+            />
             <dl className={styles.pollutants}>
                 <div>
                     <dt>PM2.5</dt>
-                    <dd>{airQuality.pm2_5.toFixed(1)}</dd>
+                    <dd>{formatNumber(airQuality.pm2_5, 1)}</dd>
                 </div>
                 <div>
                     <dt>PM10</dt>
-                    <dd>{airQuality.pm10.toFixed(1)}</dd>
+                    <dd>{formatNumber(airQuality.pm10, 1)}</dd>
                 </div>
                 <div>
                     <dt>O₃</dt>
-                    <dd>{airQuality.o3.toFixed(0)}</dd>
+                    <dd>{formatNumber(airQuality.o3)}</dd>
                 </div>
                 <div>
                     <dt>NO₂</dt>
-                    <dd>{airQuality.no2.toFixed(1)}</dd>
+                    <dd>{formatNumber(airQuality.no2, 1)}</dd>
                 </div>
             </dl>
-            <p className={styles.footnote}>Pollutants in μg/m³</p>
+            <p className={styles.footnote}>{t('details.airQuality.units')}</p>
         </DetailTile>
     )
 }
@@ -197,16 +219,17 @@ interface SunTileProps {
 }
 
 function SunTile({ nowMinutes, sunrise, sunset, tomorrowSunrise, order }: SunTileProps) {
+    const { t, locale } = usePreferences()
     const sunriseMinutes = sunrise ? minutesFromClock(sunrise) : null
     const sunsetMinutes = sunset ? minutesFromClock(sunset) : null
 
     if (sunriseMinutes === null || sunsetMinutes === null) {
         return (
             <DetailTile
-                title="Sunrise & sunset"
+                title={t('details.sun.title')}
                 icon={<WbTwilightRoundedIcon />}
                 value="—"
-                description="The sun doesn't rise or set today here."
+                description={t('details.sun.none')}
                 wide
                 order={order}
             />
@@ -215,25 +238,27 @@ function SunTile({ nowMinutes, sunrise, sunset, tomorrowSunrise, order }: SunTil
 
     const progress = (nowMinutes - sunriseMinutes) / (sunsetMinutes - sunriseMinutes)
     const tomorrowSunriseMinutes = tomorrowSunrise ? minutesFromClock(tomorrowSunrise) : null
+    const duration = (minutes: number) => formatDuration(minutes, locale)
+    const isDaytime = nowMinutes >= sunriseMinutes && nowMinutes < sunsetMinutes
 
     let value: string
     let description: string
 
     if (nowMinutes < sunriseMinutes) {
         value = formatMinutes(sunriseMinutes)
-        description = `Sunrise in ${formatDuration(sunriseMinutes - nowMinutes)}`
-    } else if (nowMinutes < sunsetMinutes) {
+        description = t('details.sun.sunriseIn', { duration: duration(sunriseMinutes - nowMinutes) })
+    } else if (isDaytime) {
         value = formatMinutes(sunsetMinutes)
-        description = `Sunset in ${formatDuration(sunsetMinutes - nowMinutes)}`
+        description = t('details.sun.sunsetIn', { duration: duration(sunsetMinutes - nowMinutes) })
     } else {
         const next = tomorrowSunriseMinutes ?? sunriseMinutes
         value = formatMinutes(next)
-        description = `Sunrise tomorrow, in ${formatDuration(24 * 60 - nowMinutes + next)}`
+        description = t('details.sun.sunriseTomorrow', { duration: duration(24 * 60 - nowMinutes + next) })
     }
 
     return (
         <DetailTile
-            title={nowMinutes >= sunriseMinutes && nowMinutes < sunsetMinutes ? 'Sunset' : 'Sunrise'}
+            title={t(isDaytime ? 'details.sunset' : 'details.sunrise')}
             icon={<WbTwilightRoundedIcon />}
             value={value}
             description={description}
@@ -243,13 +268,13 @@ function SunTile({ nowMinutes, sunrise, sunset, tomorrowSunrise, order }: SunTil
             <SunArc progress={progress} />
             <div className={styles.sunTimes}>
                 <span>
-                    <small>Sunrise</small> {formatMinutes(sunriseMinutes)}
+                    <small>{t('details.sunrise')}</small> {formatMinutes(sunriseMinutes)}
                 </span>
                 <span>
-                    <small>Daylight</small> {formatDuration(sunsetMinutes - sunriseMinutes)}
+                    <small>{t('details.daylight')}</small> {duration(sunsetMinutes - sunriseMinutes)}
                 </span>
                 <span>
-                    <small>Sunset</small> {formatMinutes(sunsetMinutes)}
+                    <small>{t('details.sunset')}</small> {formatMinutes(sunsetMinutes)}
                 </span>
             </div>
         </DetailTile>

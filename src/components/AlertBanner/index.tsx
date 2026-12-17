@@ -1,25 +1,22 @@
 import { motion } from 'motion/react'
 import WarningAmberRoundedIcon from '@mui/icons-material/WarningAmberRounded'
 import type { WeatherAlert } from '../../types/weather'
+import { usePreferences } from '../../contexts/PreferencesContext'
 import styles from './styles.module.css'
 
 interface AlertBannerProps {
     alerts: WeatherAlert[]
 }
 
-const expiresFormatter = new Intl.DateTimeFormat('en-US', {
-    weekday: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-})
-
-function formatExpires(expires: string): string | null {
+function formatExpires(expires: string, locale: string): string | null {
     const date = new Date(expires)
-    return Number.isNaN(date.getTime()) ? null : expiresFormatter.format(date)
+    if (Number.isNaN(date.getTime())) return null
+    return new Intl.DateTimeFormat(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(date)
 }
 
 /** Alertas oficiais de tempo severo. A API costuma repetir o mesmo alerta em vários idiomas. */
 export function AlertBanner({ alerts }: AlertBannerProps) {
+    const { t, locale } = usePreferences()
     const uniqueAlerts = alerts.filter(
         (alert, index) => alerts.findIndex((other) => other.event === alert.event && other.effective === alert.effective) === index,
     )
@@ -27,7 +24,7 @@ export function AlertBanner({ alerts }: AlertBannerProps) {
     const [first, ...others] = uniqueAlerts
     if (!first) return null
 
-    const expires = formatExpires(first.expires)
+    const expires = formatExpires(first.expires, locale)
 
     return (
         <motion.details
@@ -42,11 +39,11 @@ export function AlertBanner({ alerts }: AlertBannerProps) {
                     <strong>{first.event || first.headline}</strong>
                     <span className={styles.meta}>
                         {first.severity && `${first.severity} · `}
-                        {expires ? `until ${expires}` : first.areas}
-                        {others.length > 0 && ` · +${others.length} more`}
+                        {expires ? t('alerts.until', { time: expires }) : first.areas}
+                        {others.length > 0 && ` · ${t('alerts.more', { count: others.length })}`}
                     </span>
                 </span>
-                <span className={styles.toggle}>Details</span>
+                <span className={styles.toggle}>{t('alerts.details')}</span>
             </summary>
 
             <div className={styles.body}>

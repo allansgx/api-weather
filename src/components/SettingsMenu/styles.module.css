@@ -1,0 +1,24 @@
+.paper {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 260px;
+    margin-top: 8px;
+    padding: 16px;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg) !important;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}

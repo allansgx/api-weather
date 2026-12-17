@@ -2,21 +2,41 @@ import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { CircularProgress, Dialog } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined'
+import StarRoundedIcon from '@mui/icons-material/StarRounded'
 import { useRequestCompleteLocation } from '../../hooks/Request/useRequestCompleteLocation'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import { useLocationContext } from '../../contexts/LocationContext'
+import { useFavorites } from '../../contexts/FavoritesContext'
+import { usePreferences } from '../../contexts/PreferencesContext'
 import type { GeoapifyPlace } from '../../types/geoapify'
 import styles from './styles.module.css'
 
 const MIN_SEARCH_LENGTH = 2
 const SEARCH_DEBOUNCE_MS = 300
 
+/** Item exibido na lista: resultado da busca ou cidade favorita */
+interface Option {
+    id: string
+    name: string
+    details: string
+    badge?: string
+    isFavorite: boolean
+    query: string
+}
+
 function placeName(place: GeoapifyPlace): string {
     return place.city ?? place.formatted.split(',')[0] ?? place.formatted
 }
 
-function placeDetails(place: GeoapifyPlace): string {
-    return [place.state, place.country].filter(Boolean).join(', ')
+function toOption(place: GeoapifyPlace): Option {
+    return {
+        id: place.place_id,
+        name: placeName(place),
+        details: [place.state, place.country].filter(Boolean).join(', '),
+        badge: place.country_code?.toUpperCase(),
+        isFavorite: false,
+        query: `${place.lat},${place.lon}`,
+    }
 }
 
 interface SearchDialogProps {
@@ -26,6 +46,8 @@ interface SearchDialogProps {
 
 export function SearchDialog({ open, onClose }: SearchDialogProps) {
     const { setLocation } = useLocationContext()
+    const { favorites } = useFavorites()
+    const { language, t } = usePreferences()
     const { getCompleteLocation } = useRequestCompleteLocation()
     const listboxId = useId()
 
@@ -35,6 +57,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     const [isSearching, setIsSearching] = useState(false)
 
     const searchText = useDebouncedValue(query.trim(), SEARCH_DEBOUNCE_MS)
+    const trimmedQuery = query.trim()
+    const isSearchMode = trimmedQuery.length >= MIN_SEARCH_LENGTH
 
     useEffect(() => {
         if (searchText.length < MIN_SEARCH_LENGTH) {
@@ -46,7 +70,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
         let ignore = false
         setIsSearching(true)
 
-        getCompleteLocation(searchText)
+        getCompleteLocation(searchText, language)
             .then((data) => {
                 if (ignore) return
                 setResults(data.results ?? [])
@@ -64,35 +88,46 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
             ignore = true
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchText])
+    }, [searchText, language])
+
+    // Campo vazio: mostra as favoritas para troca rápida pelo teclado
+    const options: Option[] = isSearchMode
+        ? results.map(toOption)
+        : favorites.map((city) => ({
+              id: city.id,
+              name: city.label,
+              details: city.country ?? '',
+              isFavorite: true,
+              query: city.query,
+          }))
 
     const handleClose = () => {
         onClose()
         setQuery('')
         setResults([])
+        setActiveIndex(0)
     }
 
-    const selectPlace = (place: GeoapifyPlace) => {
-        setLocation({ query: `${place.lat},${place.lon}`, label: placeName(place), shareable: true })
+    const selectOption = (option: Option) => {
+        setLocation({ query: option.query, label: option.name, shareable: true })
         handleClose()
     }
 
     const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'ArrowDown' && results.length > 0) {
+        if (event.key === 'ArrowDown' && options.length > 0) {
             event.preventDefault()
-            setActiveIndex((index) => (index + 1) % results.length)
-        } else if (event.key === 'ArrowUp' && results.length > 0) {
+            setActiveIndex((index) => (index + 1) % options.length)
+        } else if (event.key === 'ArrowUp' && options.length > 0) {
             event.preventDefault()
-            setActiveIndex((index) => (index - 1 + results.length) % results.length)
+            setActiveIndex((index) => (index - 1 + options.length) % options.length)
         } else if (event.key === 'Enter') {
             event.preventDefault()
-            const place = results[activeIndex]
-            if (place) selectPlace(place)
+            const option = options[activeIndex]
+            if (option) selectOption(option)
         }
     }
 
-    const trimmedQuery = query.trim()
-    const showEmpty = !isSearching && searchText.length >= MIN_SEARCH_LENGTH && results.length === 0 && trimmedQuery === searchText
+    const showEmpty = !isSearching && isSearchMode && results.length === 0 && trimmedQuery === searchText
 
     return (
         <Dialog
@@ -103,22 +138,25 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
             PaperProps={{ className: styles.paper }}
             slotProps={{ backdrop: { className: styles.backdrop } }}
             sx={{ '& .MuiDialog-container': { alignItems: 'flex-start' } }}
-            aria-label="Search for a city"
+            aria-label={t('search.label')}
         >
             <div className={styles.inputRow}>
                 <SearchIcon className={styles.inputIcon} />
                 <input
                     autoFocus
                     className={styles.input}
-                    placeholder="Search for a city…"
+                    placeholder={t('search.placeholder')}
                     value={query}
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => {
+                        setQuery(event.target.value)
+                        setActiveIndex(0)
+                    }}
                     onKeyDown={handleKeyDown}
                     role="combobox"
-                    aria-expanded={results.length > 0}
+                    aria-expanded={options.length > 0}
                     aria-controls={listboxId}
                     aria-autocomplete="list"
-                    aria-activedescendant={results[activeIndex] ? `${listboxId}-${activeIndex}` : undefined}
+                    aria-activedescendant={options[activeIndex] ? `${listboxId}-${activeIndex}` : undefined}
                     autoComplete="off"
                     spellCheck={false}
                 />
@@ -126,36 +164,42 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                 <kbd>Esc</kbd>
             </div>
 
-            <ul id={listboxId} role="listbox" className={styles.results} aria-label="Cities">
-                {results.map((place, index) => (
+            {!isSearchMode && options.length > 0 && <p className={styles.sectionTitle}>{t('search.favorites')}</p>}
+
+            <ul
+                id={listboxId}
+                role="listbox"
+                className={styles.results}
+                aria-label={isSearchMode ? t('search.results') : t('search.favorites')}
+            >
+                {options.map((option, index) => (
                     <li
-                        key={place.place_id}
+                        key={option.id}
                         id={`${listboxId}-${index}`}
                         role="option"
                         aria-selected={index === activeIndex}
                         className={styles.result}
                         onMouseEnter={() => setActiveIndex(index)}
-                        onClick={() => selectPlace(place)}
+                        onClick={() => selectOption(option)}
                     >
                         {/* Código do país em vez de emoji de bandeira, que o Windows não desenha */}
                         <span className={styles.country} aria-hidden="true">
-                            {place.country_code?.toUpperCase() ?? <PlaceOutlinedIcon />}
+                            {option.isFavorite ? (
+                                <StarRoundedIcon className={styles.star} />
+                            ) : (
+                                option.badge ?? <PlaceOutlinedIcon />
+                            )}
                         </span>
                         <span className={styles.resultText}>
-                            <span className={styles.resultName}>{placeName(place)}</span>
-                            <span className={styles.resultDetails}>{placeDetails(place)}</span>
+                            <span className={styles.resultName}>{option.name}</span>
+                            {option.details && <span className={styles.resultDetails}>{option.details}</span>}
                         </span>
                     </li>
                 ))}
             </ul>
 
-            {trimmedQuery.length < MIN_SEARCH_LENGTH && (
-                <p className={styles.hint}>
-                    Type at least {MIN_SEARCH_LENGTH} letters. Use <kbd>↑</kbd> <kbd>↓</kbd> to move and <kbd>Enter</kbd> to
-                    choose.
-                </p>
-            )}
-            {showEmpty && <p className={styles.hint}>No cities found for “{searchText}”.</p>}
+            {!isSearchMode && <p className={styles.hint}>{t('search.hint', { min: MIN_SEARCH_LENGTH })}</p>}
+            {showEmpty && <p className={styles.hint}>{t('search.empty', { query: searchText })}</p>}
         </Dialog>
     )
 }

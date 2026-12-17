@@ -1,0 +1,115 @@
+.controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 0 1 340px;
+}
+
+.playButton {
+    color: var(--text-primary) !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    font-size: 1.2rem !important;
+}
+
+.timeline {
+    flex: 1;
+    min-width: 60px;
+    accent-color: #ffffff;
+}
+
+.time {
+    min-width: 44px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.mapWrapper {
+    position: relative;
+    height: 420px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+.map {
+    position: absolute;
+    inset: 0;
+    background: #10151c;
+}
+
+.error {
+    position: absolute;
+    inset: auto 12px 52px;
+    z-index: 500;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background: var(--glass-bg-strong);
+    font-size: 0.9rem;
+}
+
+.legend {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(8, 16, 32, 0.7);
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.legendBar {
+    width: 120px;
+    height: 6px;
+    border-radius: 999px;
+}
+
+/* Marcador da cidade, com anel na cor do fundo */
+.marker {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #0d1430, 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Ajustes dos controles do MapLibre ao tema escuro */
+.mapWrapper :global(.maplibregl-ctrl-group) {
+    background: rgba(8, 16, 32, 0.85);
+    border: 1px solid var(--glass-border);
+}
+
+.mapWrapper :global(.maplibregl-ctrl-group button + button) {
+    border-top-color: var(--hairline);
+}
+
+.mapWrapper :global(.maplibregl-ctrl-group button .maplibregl-ctrl-icon) {
+    filter: invert(1);
+}
+
+.mapWrapper :global(.maplibregl-ctrl-attrib) {
+    background: rgba(8, 16, 32, 0.75);
+    color: var(--text-tertiary);
+    font-size: 0.65rem;
+}
+
+.mapWrapper :global(.maplibregl-ctrl-attrib a) {
+    color: var(--text-secondary);
+}
+
+.mapWrapper :global(.maplibregl-ctrl-attrib-button) {
+    filter: invert(1);
+}
+
+@media (max-width: 560px) {
+    .mapWrapper {
+        height: 320px;
+    }
+}

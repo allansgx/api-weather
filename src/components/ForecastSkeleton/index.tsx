@@ -1,13 +1,16 @@
 import { Skeleton } from '@mui/material'
 import dashboardStyles from '../Dashboard/styles.module.css'
+import { usePreferences } from '../../contexts/PreferencesContext'
 import styles from './styles.module.css'
 
 const tone = { bgcolor: 'rgba(255, 255, 255, 0.1)' }
 
 /** Mesmo layout do painel, para a tela não "pular" quando os dados chegam */
 export function ForecastSkeleton() {
+    const { t } = usePreferences()
+
     return (
-        <div className={dashboardStyles.layout} aria-busy="true" aria-label="Loading forecast">
+        <div className={dashboardStyles.layout} aria-busy="true" aria-label={t('loading.forecast')}>
             <div className={dashboardStyles.sidebar}>
                 <div className={styles.hero}>
                     <Skeleton variant="text" width={180} height={40} sx={tone} />
